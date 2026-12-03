@@ -43,6 +43,7 @@ export default function Home() {
   const [editando, setEditando] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [modalAbierto, setModalAbierto] = useState(false);
 
   useEffect(() => {
     cargarImagenes();
@@ -60,6 +61,25 @@ export default function Home() {
     lector.readAsDataURL(archivo);
     return () => lector.abort();
   }, [archivo]);
+
+  useEffect(() => {
+    if (!modalAbierto) return;
+
+    function manejarTecla(event) {
+      if (event.key === "Escape" && !guardando) {
+        setModalAbierto(false);
+      }
+    }
+
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", manejarTecla);
+
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      document.removeEventListener("keydown", manejarTecla);
+    };
+  }, [modalAbierto, guardando]);
 
   async function cargarImagenes() {
     setCargando(true);
@@ -157,6 +177,7 @@ export default function Home() {
       }
 
       limpiarFormulario();
+      setModalAbierto(false);
     } catch (error) {
       alert("Error: " + error.message);
     } finally {
@@ -171,11 +192,7 @@ export default function Home() {
     setUrl(img.url);
     setArchivo(null);
     setVistaPreviaArchivo("");
-
-    document.getElementById("panel-subida")?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
+    setModalAbierto(true);
   }
 
   async function eliminarImagen(id) {
@@ -208,12 +225,15 @@ export default function Home() {
     if (inputArchivo) inputArchivo.value = "";
   }
 
-  function enfocarFormulario() {
-    document.getElementById("panel-subida")?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-    document.getElementById("tituloImagen")?.focus({ preventScroll: true });
+  function abrirNuevaImagen() {
+    limpiarFormulario();
+    setModalAbierto(true);
+  }
+
+  function cerrarModal() {
+    if (guardando) return;
+    setModalAbierto(false);
+    limpiarFormulario();
   }
 
   const filtradas = imagenes.filter((img) =>
@@ -222,16 +242,16 @@ export default function Home() {
   const vistaPrevia = archivo ? vistaPreviaArchivo : url.trim();
 
   return (
-    <main className="gallery-shell min-h-screen overflow-hidden px-4 pb-20 text-slate-100 sm:px-6 lg:px-10">
+    <main className="gallery-shell min-h-screen overflow-x-clip px-5 pb-12 text-slate-100 sm:px-6">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <div className="ambient ambient-three" />
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
-        <header className="floating-nav mt-4 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 sm:mt-6 sm:px-6">
-          <a href="#" className="flex items-center gap-3" aria-label="Inicio de Galería Nébula">
+      <div className="relative z-10 mx-auto max-w-7xl">
+        <header className="floating-nav sticky top-4 z-20 mt-4 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 sm:px-5">
+          <a href="#" className="flex items-center gap-3" aria-label="Inicio de Nébula Archive">
             <span className="brand-mark"><Icon name="spark" className="h-6 w-6" /></span>
-            <span className="hidden text-sm font-bold tracking-[0.16em] text-white sm:block">NÉBULA<span className="ml-1 font-medium text-cyan-300">/ ARCHIVE</span></span>
+            <span className="text-sm font-bold tracking-[0.12em] text-white">NÉBULA<span className="ml-1 font-medium text-cyan-300">/ ARCHIVE</span></span>
           </a>
 
           <div className="hidden items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-3 py-2 text-xs font-medium text-emerald-200 sm:flex">
@@ -239,159 +259,45 @@ export default function Home() {
             Sistema Activo
           </div>
 
-          <button type="button" onClick={enfocarFormulario} className="capture-button flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-white sm:px-4 sm:text-sm">
-            <Icon name="plus" className="h-4 w-4" />
-            <span className="hidden sm:inline">Nueva Captura</span>
-            <span className="sm:hidden">Capturar</span>
+          <button type="button" onClick={abrirNuevaImagen} className="capture-button rounded-xl px-4 py-2.5 text-xs font-semibold text-white sm:text-sm">
+            + Nueva imagen
           </button>
         </header>
 
-        <section className="hero-section relative mx-auto max-w-5xl px-2 pb-12 pt-16 text-center sm:pb-16 sm:pt-24">
-          <div className="hero-orbit" aria-hidden="true" />
-          <div className="relative z-10">
-            <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-300/15 bg-cyan-300/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-200 sm:text-xs">
+        <section className="flex flex-col justify-between gap-6 pb-7 pt-10 sm:flex-row sm:items-end sm:pt-12">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#00D2FF]" />
-              Archivo visual · Conectado
+              Espacio de trabajo
             </div>
-            <h1 className="mx-auto max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-6xl lg:text-7xl">
-              Captura la belleza
-              <span className="hero-title-gradient block">de lo extraordinario.</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-              Un espacio vivo para reunir y explorar tus momentos visuales.
-              Cada imagen, parte de un universo propio.
-            </p>
-            <div className="mx-auto mt-9 flex w-fit items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#0b192c]/65 px-5 py-3 backdrop-blur-md">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
-                <Icon name="image" className="h-[18px] w-[18px]" />
-              </span>
-              <span className="text-left">
-                <span className="block text-xl font-semibold leading-none text-white">{imagenes.length}</span>
-                <span className="mt-1 block text-[10px] uppercase tracking-[0.16em] text-slate-500">Imágenes almacenadas</span>
-              </span>
-            </div>
+            <h1 className="text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">Nébula Archive</h1>
+            <p className="mt-2 text-sm text-slate-400">Gestiona y explora todos tus activos visuales desde un solo lugar.</p>
+          </div>
+
+          <div className="flex w-fit items-center gap-3 rounded-xl border border-white/[0.08] bg-[#0b192c]/65 px-4 py-3 backdrop-blur-md">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-400/[0.08] text-cyan-300">
+              <Icon name="image" className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <span className="block text-lg font-semibold leading-none text-white">{imagenes.length}</span>
+              <span className="mt-1 block text-[10px] uppercase tracking-[0.14em] text-slate-500">Activos visuales</span>
+            </span>
           </div>
         </section>
 
-        <section id="panel-subida" className="glass-panel mx-auto max-w-4xl scroll-mt-8 rounded-3xl p-5 sm:p-7 lg:p-8">
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
-                <span className="h-px w-5 bg-cyan-400/70" />
-                {editando !== null ? "Actualizar archivo" : "Añadir al archivo"}
-              </div>
-              <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                {editando !== null ? "Editar captura" : "Nueva captura"}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 sm:text-sm">Agrega una imagen para expandir tu colección.</p>
+        <section aria-labelledby="gallery-heading">
+          <div className="mb-5 flex flex-col gap-4 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <h2 id="gallery-heading" className="text-lg font-semibold tracking-tight text-white">Galería</h2>
+              <span className="rounded-lg border border-cyan-300/15 bg-cyan-300/[0.07] px-2.5 py-1 text-xs font-medium tabular-nums text-cyan-200">
+                {imagenes.length}
+              </span>
             </div>
-            {editando !== null && (
-              <button type="button" onClick={limpiarFormulario} className="icon-button" aria-label="Cancelar edición">
-                <Icon name="close" />
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={guardarImagen} className="grid gap-5 md:grid-cols-[1fr_0.82fr]">
-            <div className="grid content-start gap-4">
-              <label className="field-label" htmlFor="tituloImagen">Título</label>
-              <input
-                id="tituloImagen"
-                className="dark-field -mt-2"
-                placeholder="Ej. Luz sobre el horizonte"
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-              />
-
-              <label className="field-label" htmlFor="descripcionImagen">Descripción <span className="text-slate-600">(opcional)</span></label>
-              <textarea
-                id="descripcionImagen"
-                className="dark-field -mt-2 min-h-[100px] resize-y"
-                placeholder="Cuenta algo sobre esta imagen..."
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
-              />
-
-              <label className="field-label" htmlFor="urlImagen">URL de imagen <span className="text-slate-600">(opcional si subes un archivo)</span></label>
-              <input
-                id="urlImagen"
-                type="url"
-                className="dark-field -mt-2"
-                placeholder="https://..."
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <label className="field-label" htmlFor="archivoImagen">Archivo de imagen</label>
-              <label htmlFor="archivoImagen" className="upload-zone group relative flex min-h-40 flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-sky-300/20 bg-[#071321]/60 p-4 text-center transition hover:border-cyan-300/50">
-                {vistaPrevia ? (
-                  <>
-                    <Image src={vistaPrevia} alt="Vista previa de la imagen" fill unoptimized sizes="(max-width: 768px) 100vw, 40vw" className="object-cover opacity-65 transition group-hover:opacity-45" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/30 to-transparent" />
-                    <div className="relative z-10 mt-auto flex items-center gap-2 rounded-full border border-white/10 bg-[#071321]/80 px-3 py-2 text-xs text-white backdrop-blur-md">
-                      <Icon name="upload" className="h-4 w-4 text-cyan-300" />
-                      Cambiar imagen
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.08] text-cyan-300 transition group-hover:scale-105 group-hover:bg-cyan-300/15">
-                      <Icon name="upload" className="h-5 w-5" />
-                    </span>
-                    <span className="text-sm font-medium text-slate-200">Selecciona una imagen</span>
-                    <span className="mt-1 text-xs text-slate-500">PNG, JPG, WEBP · desde tu dispositivo</span>
-                  </>
-                )}
-                <input
-                  id="archivoImagen"
-                  type="file"
-                  className="sr-only"
-                  accept="image/*"
-                  onChange={(e) => {
-                    setVistaPreviaArchivo("");
-                    setArchivo(e.target.files?.[0] || null);
-                  }}
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button type="submit" disabled={guardando} className="submit-button flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
-                  {guardando ? (
-                    <>
-                      <span className="loading-spinner" />
-                      Subiendo y guardando...
-                    </>
-                  ) : (
-                    <>
-                      <Icon name={editando !== null ? "spark" : "plus"} className="h-[17px] w-[17px]" />
-                      {editando !== null ? "Guardar cambios" : "Guardar captura"}
-                    </>
-                  )}
-                </button>
-                {editando !== null && (
-                  <button type="button" onClick={limpiarFormulario} className="secondary-button rounded-xl px-4 py-3 text-sm font-medium text-slate-300">Cancelar</button>
-                )}
-              </div>
-            </div>
-          </form>
-        </section>
-
-        <section className="mt-14 sm:mt-16">
-          <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                <span className="h-px w-5 bg-emerald-400/70" />
-                Tu universo visual
-              </div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Galería <span className="ml-1 text-slate-500">/ {filtradas.length}</span></h2>
-            </div>
-            <label className="search-field flex w-full items-center gap-3 rounded-xl px-4 sm:max-w-sm">
-              <Icon name="search" className="h-[18px] w-[18px] shrink-0 text-cyan-300" />
+            <label className="search-field flex w-full items-center gap-3 rounded-xl px-3.5 sm:max-w-[340px]">
+              <Icon name="search" className="h-[17px] w-[17px] shrink-0 text-cyan-300" />
               <input
                 type="search"
-                className="w-full bg-transparent py-3.5 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+                className="w-full bg-transparent py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-500"
                 placeholder="Buscar por título..."
                 aria-label="Buscar imágenes por título"
                 value={busqueda}
@@ -411,30 +317,32 @@ export default function Home() {
               Sincronizando tu archivo...
             </div>
           ) : filtradas.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filtradas.map((img) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {filtradas.map((img, index) => (
                 <article key={img.id} className="gallery-card group overflow-hidden rounded-2xl">
-                  <div className="relative aspect-[4/3] overflow-hidden bg-[#0b192c]">
+                  <div className="relative aspect-video overflow-hidden bg-[#0b192c]">
                     <Image
                       src={img.url}
                       alt={img.titulo}
                       fill
                       unoptimized
+                      loading={index === 0 ? "eager" : "lazy"}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       className="object-cover transition duration-700 ease-out group-hover:scale-105"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07111e]/70 via-transparent to-transparent opacity-70" />
-                    <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-[#071321]/70 px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-slate-200 backdrop-blur-md">Archivo</span>
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07111e]/55 via-transparent to-transparent opacity-70" />
                   </div>
-                  <div className="p-4">
-                    <h3 className="truncate text-[15px] font-semibold text-slate-100" title={img.titulo}>{img.titulo}</h3>
-                    <p className="mt-1.5 min-h-10 text-xs leading-5 text-slate-400">{img.descripcion || "Sin descripción"}</p>
-                    <div className="mt-4 flex items-center gap-2 border-t border-white/[0.06] pt-3">
-                      <button type="button" onClick={() => editarImagen(img)} className="card-action edit-action flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium">
-                        <Icon name="edit" className="h-3.5 w-3.5" /> Editar
+                  <div className="flex min-h-[102px] items-start justify-between gap-3 p-3.5">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-medium text-white" title={img.titulo}>{img.titulo}</h3>
+                      <p className="description-clamp mt-1.5 text-xs leading-[1.35rem] text-slate-400">{img.descripcion || "Sin descripción"}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button type="button" onClick={() => editarImagen(img)} className="card-icon-action edit-action" aria-label={`Editar ${img.titulo}`} title="Editar">
+                        <Icon name="edit" className="h-4 w-4" />
                       </button>
-                      <button type="button" onClick={() => eliminarImagen(img.id)} className="card-action delete-action ml-auto flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium">
-                        <Icon name="trash" className="h-3.5 w-3.5" /> Eliminar
+                      <button type="button" onClick={() => eliminarImagen(img.id)} className="card-icon-action delete-action" aria-label={`Eliminar ${img.titulo}`} title="Eliminar">
+                        <Icon name="trash" className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -448,18 +356,129 @@ export default function Home() {
               </span>
               <h3 className="text-base font-medium text-slate-200">{busqueda ? "No encontramos coincidencias" : "Tu galería está esperando"}</h3>
               <p className="mt-1.5 max-w-xs text-sm text-slate-500">
-                {busqueda ? "Prueba con otro título para encontrar tu captura." : "Agrega tu primera imagen y empieza a crear tu universo visual."}
+                {busqueda ? "Prueba con otro título para encontrar una imagen." : "Añade tu primera imagen y empieza a organizar tu colección."}
               </p>
-              {!busqueda && <button type="button" onClick={enfocarFormulario} className="mt-5 text-sm font-medium text-cyan-300 transition hover:text-cyan-200">Añadir primera captura <span aria-hidden="true">→</span></button>}
             </div>
           )}
         </section>
 
-        <footer className="mt-16 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-5 text-[10px] uppercase tracking-[0.15em] text-slate-600 sm:flex-row">
+        <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-5 text-[10px] uppercase tracking-[0.15em] text-slate-600 sm:flex-row">
           <span>Nébula Archive <span className="text-cyan-300/60">·</span> Colección personal</span>
           <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" /> Sincronización activa</span>
         </footer>
       </div>
+
+      {modalAbierto && (
+        <div
+          className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) cerrarModal();
+          }}
+        >
+          <section className="modal-dialog glass-panel w-full max-w-3xl overflow-hidden rounded-3xl" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4 sm:px-7">
+              <div>
+                <div className="mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                  <span className="h-px w-5 bg-cyan-400/70" />
+                  {editando !== null ? "Editar activo" : "Añadir al archivo"}
+                </div>
+                <h2 id="modal-heading" className="text-xl font-semibold tracking-tight text-white">
+                  {editando !== null ? "Editar imagen" : "Nueva imagen"}
+                </h2>
+              </div>
+              <button type="button" onClick={cerrarModal} className="icon-button" aria-label="Cerrar ventana" disabled={guardando}>
+                <Icon name="close" />
+              </button>
+            </div>
+
+            <div className="modal-scroll p-5 sm:p-7">
+              <form onSubmit={guardarImagen} className="grid gap-5 md:grid-cols-[1fr_0.82fr]">
+                <div className="grid content-start gap-4">
+                  <label className="field-label" htmlFor="tituloImagen">Título</label>
+                  <input
+                    id="tituloImagen"
+                    autoFocus
+                    className="dark-field -mt-2"
+                    placeholder="Ej. Luz sobre el horizonte"
+                    value={titulo}
+                    onChange={(e) => setTitulo(e.target.value)}
+                  />
+
+                  <label className="field-label" htmlFor="descripcionImagen">Descripción <span className="text-slate-600">(opcional)</span></label>
+                  <textarea
+                    id="descripcionImagen"
+                    className="dark-field -mt-2 min-h-[100px] resize-y"
+                    placeholder="Añade detalles sobre esta imagen..."
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                  />
+
+                  <label className="field-label" htmlFor="urlImagen">URL de imagen <span className="text-slate-600">(opcional si subes un archivo)</span></label>
+                  <input
+                    id="urlImagen"
+                    type="url"
+                    className="dark-field -mt-2"
+                    placeholder="https://..."
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <label className="field-label" htmlFor="archivoImagen">Archivo de imagen</label>
+                  <label htmlFor="archivoImagen" className="upload-zone group relative flex min-h-40 flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-sky-300/20 bg-[#071321]/60 p-4 text-center transition hover:border-cyan-300/50">
+                    {vistaPrevia ? (
+                      <>
+                        <Image src={vistaPrevia} alt="Vista previa de la imagen" fill unoptimized sizes="(max-width: 768px) 100vw, 40vw" className="object-cover opacity-65 transition group-hover:opacity-45" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/30 to-transparent" />
+                        <div className="relative z-10 mt-auto flex items-center gap-2 rounded-full border border-white/10 bg-[#071321]/80 px-3 py-2 text-xs text-white backdrop-blur-md">
+                          <Icon name="upload" className="h-4 w-4 text-cyan-300" />
+                          Cambiar imagen
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.08] text-cyan-300 transition group-hover:scale-105 group-hover:bg-cyan-300/15">
+                          <Icon name="upload" className="h-5 w-5" />
+                        </span>
+                        <span className="text-sm font-medium text-slate-200">Selecciona una imagen</span>
+                        <span className="mt-1 text-xs text-slate-500">PNG, JPG, WEBP · desde tu dispositivo</span>
+                      </>
+                    )}
+                    <input
+                      id="archivoImagen"
+                      type="file"
+                      className="sr-only"
+                      accept="image/*"
+                      onChange={(e) => {
+                        setVistaPreviaArchivo("");
+                        setArchivo(e.target.files?.[0] || null);
+                      }}
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button type="submit" disabled={guardando} className="submit-button flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
+                      {guardando ? (
+                        <>
+                          <span className="loading-spinner" />
+                          Subiendo y guardando...
+                        </>
+                      ) : (
+                        <>
+                          <Icon name={editando !== null ? "spark" : "plus"} className="h-[17px] w-[17px]" />
+                          {editando !== null ? "Guardar cambios" : "Guardar imagen"}
+                        </>
+                      )}
+                    </button>
+                    <button type="button" onClick={cerrarModal} disabled={guardando} className="secondary-button rounded-xl px-4 py-3 text-sm font-medium text-slate-300 disabled:opacity-50">Cancelar</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

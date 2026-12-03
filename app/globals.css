@@ -128,37 +128,28 @@ button {
   box-shadow: 0 8px 26px rgba(0, 175, 239, 0.32), inset 0 1px rgba(255, 255, 255, 0.2);
 }
 
-.hero-section {
-  isolation: isolate;
-}
-
-.hero-orbit {
-  position: absolute;
-  z-index: -1;
-  top: 1rem;
-  left: 50%;
-  width: min(78vw, 58rem);
-  height: 24rem;
-  border: 1px solid rgba(56, 189, 248, 0.06);
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(0, 170, 255, 0.13), transparent 58%),
-    radial-gradient(ellipse at 36% 75%, rgba(16, 185, 129, 0.075), transparent 37%);
-  filter: blur(22px);
-  transform: translateX(-50%) rotate(-7deg);
-}
-
-.hero-title-gradient {
-  color: #77dcff;
-  background: linear-gradient(100deg, #f8fdff 2%, #9de8ff 47%, #38bdf8 86%, #00d2ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
 .glass-panel {
   border: 1px solid rgba(56, 189, 248, 0.19);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.26), inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.modal-backdrop {
+  background: rgba(2, 7, 17, 0.76);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  animation: modal-fade-in 180ms ease-out both;
+}
+
+.modal-dialog {
+  display: flex;
+  max-height: min(90dvh, 760px);
+  flex-direction: column;
+  animation: modal-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.modal-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .field-label {
@@ -263,11 +254,30 @@ button {
   transition: background 160ms ease, border-color 160ms ease;
 }
 
+.card-icon-action {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  color: #67d8ff;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.description-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .edit-action {
   color: #67d8ff;
 }
 
-.edit-action:hover {
+.edit-action:hover,
+.card-icon-action.edit-action:hover {
   border-color: rgba(0, 210, 255, 0.16);
   background: rgba(0, 210, 255, 0.09);
 }
@@ -276,7 +286,8 @@ button {
   color: #f08a8b;
 }
 
-.delete-action:hover {
+.delete-action:hover,
+.card-icon-action.delete-action:hover {
   border-color: rgba(248, 113, 113, 0.16);
   background: rgba(248, 113, 113, 0.08);
 }
@@ -291,6 +302,16 @@ button {
 
 @keyframes pulse-glow {
   50% { opacity: 0.55; box-shadow: 0 0 4px rgba(16, 185, 129, 0.5); }
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-rise-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
